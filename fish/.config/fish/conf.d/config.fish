@@ -12,6 +12,7 @@ if status is-interactive
     set -x RIPGREP_CONFIG_PATH ~/.config/ripgrep/config
 
     fish_add_path ~/.local/bin
+    fish_add_path /opt/nvim-linux-x86_64/bin
 
     # franciscolourenco/done notification settings
     set -U __done_min_cmd_duration 10000
