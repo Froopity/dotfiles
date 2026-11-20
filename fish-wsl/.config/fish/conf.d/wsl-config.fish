@@ -33,7 +33,7 @@ if status is-interactive
         powershell.exe -Command "Start-Process powershell -Verb RunAs"
     end
 
-    function notify-send
+    function wsl-notify-send
         wsl-notify-send.exe --category $WSL_DISTRO_NAME $argv
     end
 

@@ -15,7 +15,7 @@ if status is-interactive
     fish_add_path /opt/nvim-linux-x86_64/bin
 
     # franciscolourenco/done notification settings
-    set -U __done_min_cmd_duration 10000
+    set -U __done_min_cmd_duration 20000
     set -U __done_notification_urgency_level low
 
     export EDITOR="nvim"
