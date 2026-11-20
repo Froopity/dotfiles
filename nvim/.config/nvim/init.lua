@@ -8,6 +8,7 @@ require("config.options")
 require("config.statusline")
 require("config.gradle-make")
 require("config.horus-aws-toolkit")
+require("config.cidr-sort")
 
 if vim.g.neovide then
   require("config.neovide")
