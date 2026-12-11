@@ -7,7 +7,6 @@ if status is-interactive
     alias op="op.exe"
     alias subl="subl.exe"
     alias jira="jiratui.exe"
-    alias hc="uv.exe tool run hc"
 
     alias update_aws="cp /mnt/c/Users/Will/.aws/config ~/.aws/config"
 
@@ -69,12 +68,11 @@ if status is-interactive
     end
 
     function update-hc
-        uv.exe tool install --upgrade git+https://bitbucket.org/onyxtech-au/horus-aws-toolkit.git
+        uv tool install --upgrade git+ssh://git@ssh.bitbucket.org/onyxtech-au/horus-aws-toolkit.git
     end
 
     function hcl
-        fish -c "cd /mnt/c/work/source/horus-aws-toolkit;
-      uv.exe run --frozen toolkit/hc.py $argv"
+        fish -c "cd ~/source/horus-aws-toolkit; uv run --frozen toolkit/hc.py $argv"
     end
 
     function lm
