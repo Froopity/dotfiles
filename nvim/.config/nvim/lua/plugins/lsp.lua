@@ -26,6 +26,28 @@ return {
       end
     end
 
+    -- Automatically show signature help when typing a trigger character such as `(` or `,`
+    vim.api.nvim_create_autocmd('LspAttach', {
+      callback = function(args)
+        local client = vim.lsp.get_client_by_id(args.data.client_id)
+        if not client or not client:supports_method('textDocument/signatureHelp') then return end
+
+        local sp = client.server_capabilities.signatureHelpProvider or {}
+        local triggers = {}
+        for _, c in ipairs(sp.triggerCharacters or { '(', ',' }) do triggers[c] = true end
+        for _, c in ipairs(sp.retriggerCharacters or {}) do triggers[c] = true end
+
+        vim.api.nvim_create_autocmd('InsertCharPre', {
+          buffer = args.buf,
+          callback = function()
+            if triggers[vim.v.char] then
+              vim.schedule(function() vim.lsp.buf.signature_help({ focusable = false }) end)
+            end
+          end,
+        })
+      end,
+    })
+
     vim.api.nvim_create_autocmd('LspAttach', {
       callback = function(args)
         local client = vim.lsp.get_client_by_id(args.data.client_id)

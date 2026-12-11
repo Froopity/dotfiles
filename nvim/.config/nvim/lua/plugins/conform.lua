@@ -12,6 +12,21 @@ return {
     return {
       formatters_by_ft = require('user.langs').formatters_by_ft(),
       formatters = {
+        -- Formats with whatever ESLint config the project has (e.g. horus-client's
+        -- @stylistic/indent with `parameters: 'first'`). Only layout rules are
+        -- auto-fixed (indent, quotes, semis, ...), so semantic fixers like import
+        -- ordering don't rewrite the file on save. When no ESLint config is found,
+        -- the formatter is unavailable and conform falls back to the LSP (vtsls).
+        eslint_d = {
+          args = { '--fix-to-stdout', '--fix-type', 'layout', '--stdin', '--stdin-filename', '$FILENAME' },
+          cwd = require('conform.util').root_file({
+            'eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs',
+            'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts',
+            '.eslintrc', '.eslintrc.js', '.eslintrc.cjs',
+            '.eslintrc.json', '.eslintrc.yml', '.eslintrc.yaml',
+          }),
+          require_cwd = true,
+        },
         yamlfix = {
           env = {
             YAMLFIX_WHITELINES = "1",

@@ -66,6 +66,12 @@ return {
     lsp = { "vtsls" },
     filetypes = { "typescript", "javascript" },
     treesitter = { "typescript", "javascript" },
+    -- eslint_d only runs inside projects that have an ESLint config (see
+    -- plugins/conform.lua); elsewhere conform falls back to vtsls formatting.
+    formatters = {
+      typescript = { "eslint_d" },
+      javascript = { "eslint_d" },
+    },
   },
   yaml = {
     lsp = { "yamlls" },

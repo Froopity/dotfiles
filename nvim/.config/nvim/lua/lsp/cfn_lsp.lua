@@ -18,4 +18,15 @@ return {
       telemetryEnabled = false,
     },
   },
+  settings = {
+    aws = {
+      cloudformation = {
+        diagnostics = {
+          cfnLint = {
+            ignoreChecks = { 'I4010' },
+          },
+        },
+      },
+    },
+  },
 }

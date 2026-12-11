@@ -73,9 +73,52 @@ vim.keymap.set('n', '<leader>e', vim.diagnostic.open_float, { desc = 'Show diagn
 vim.keymap.set('i', '<C-Space>', function() vim.lsp.completion.get() end, { desc = 'Trigger LSP completion' })
 vim.keymap.set('n', 'grd', vim.lsp.buf.definition, { desc = 'Go to definition' })
 
+--- Show signature help for the call at the cursor. If the server has none (e.g. a private
+--- constructor), fall back to hover on the callee (the identifier before the enclosing `(`).
+local function signature_or_hover()
+  local params = vim.lsp.util.make_position_params(0, 'utf-16')
+  local lnum, col = unpack(vim.fn.searchpairpos('(', '', ')', 'bnW'))
+
+  vim.lsp.buf_request_all(0, 'textDocument/signatureHelp', params, function(results)
+    for _, r in pairs(results) do
+      if r.result and r.result.signatures and #r.result.signatures > 0 then
+        vim.lsp.buf.signature_help()
+        return
+      end
+    end
+
+    if lnum == 0 then
+      vim.notify('No signature help: cursor is not inside a call', vim.log.levels.INFO)
+      return
+    end
+
+    local hover_params = {
+      textDocument = params.textDocument,
+      position = { line = lnum - 1, character = math.max(col - 2, 0) },
+    }
+    vim.lsp.buf_request_all(0, 'textDocument/hover', hover_params, function(hover_results)
+      local lines = {}
+      for _, r in pairs(hover_results) do
+        if r.result and r.result.contents then
+          vim.list_extend(lines, vim.lsp.util.convert_input_to_markdown_lines(r.result.contents))
+        end
+      end
+      lines = vim.split(table.concat(lines, '\n'), '\n', { trimempty = true })
+      if #lines == 0 then
+        vim.notify('No signature help or hover available for callee', vim.log.levels.INFO)
+        return
+      end
+      table.insert(lines, 1, '*(no signature help from server; showing callee hover)*')
+      vim.lsp.util.open_floating_preview(lines, 'markdown', { focusable = false, border = 'rounded' })
+    end)
+  end)
+end
+
+vim.keymap.set({ 'i', 'n' }, '<C-k>', signature_or_hover, { desc = 'Signature help (falls back to callee hover)' })
+
 -- Misc
 vim.keymap.set('n', '<leader><ESC>', ':nohlsearch<CR>', { silent = true, desc = 'Remove search highlights' })
-vim.keymap.set('n', '<leader>M', ':set filetype=markdown', { silent = true, desc = 'Set filetype to markdown' })
+vim.keymap.set('n', '<leader>M', ':set filetype=markdown<CR>', { silent = true, desc = 'Set filetype to markdown' })
 vim.keymap.set('n', '<leader>wm', [[:%s/\r//g<CR>]], { silent = true, desc = 'Strip ^M from buffer' })
 
 -- Mouse: disable click/drag actions, keep scroll wheel, right click pastes without moving the cursor
