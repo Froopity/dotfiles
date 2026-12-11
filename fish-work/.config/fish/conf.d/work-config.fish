@@ -105,6 +105,73 @@ if status is-interactive
 
         hc ec2 shell -a $account_name -i $all_instances
     end
+
+    function _cdk_account_stacks \
+        --description "Print the IDs (one per line) of CDK stacks deployed to an account (run from a CDK app directory)" \
+        --argument-names account_alias
+
+        set --local profile (pf $account_alias infra)
+
+        set --local account_id (aws sts get-caller-identity \
+          --profile $profile --query Account --output text)
+        or begin
+            echo "could not resolve account for profile $profile (try 'login')" >&2
+            return 1
+        end
+
+        set --local stacks (npx cdk ls --long 2>/dev/null \
+          | yq -r ".[] | select(.environment.account == \"$account_id\") | .id")
+
+        if test (count $stacks) -eq 0
+            echo "no stacks found for $account_alias ($account_id)" >&2
+            return 1
+        end
+
+        printf '%s\n' $stacks
+    end
+
+    function cdkdiff \
+        --description "cdk diff only the stacks deployed to an account (run from a CDK app directory)" \
+        --argument-names account_alias
+
+        if test -z "$account_alias"
+            echo "usage: cdkdiff <account_alias> [extra cdk diff args...]" >&2
+            return 1
+        end
+
+        set --local stacks (_cdk_account_stacks $account_alias)
+        or return 1
+
+        npx cdk diff --profile (pf $account_alias infra) $argv[2..-1] $stacks
+    end
+
+    function cdkdeploy \
+        --description "cdk deploy only the stacks deployed to an account, after confirmation (run from a CDK app directory)" \
+        --argument-names account_alias
+
+        if test -z "$account_alias"
+            echo "usage: cdkdeploy <account_alias> [extra cdk deploy args...]" >&2
+            return 1
+        end
+
+        set --local profile (pf $account_alias infra)
+
+        set --local stacks (_cdk_account_stacks $account_alias)
+        or return 1
+
+        echo "Profile: $profile"
+        echo "Stacks to deploy:"
+        printf '  %s\n' $stacks
+
+        read --local --nchars 1 --prompt-str "Deploy these "(count $stacks)" stacks? [y/N] " confirm
+        or return 1
+        if not string match --quiet --regex '^[yY]$' -- "$confirm"
+            echo "Aborted."
+            return 1
+        end
+
+        npx cdk deploy --profile $profile $argv[2..-1] $stacks
+    end
 end
 
 function fish_greeting
