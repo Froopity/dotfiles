@@ -1,13 +1,15 @@
 ---
 gui:
+  enlargedSideViewLocation: top
+  fileTreeSortOrder: filesFirst
   scrollHeight: 8
   scrollOffMargin: 16
-  tabWidth: 2
+  showDivergenceFromBaseBranch: 'onlyArrow'
+  showNumstatInFilesView: true
+  showRandomTip: false
   skipDiscardChangeWarning: true
   skipRewordInEditorWarning: true
-  fileTreeSortOrder: filesFirst
-  showNumstatInFilesView: true
-  showDivergenceFromBaseBranch: 'onlyArrow'
+  tabWidth: 2
 
 git:
   localBranchSortOrder: alphabetical
