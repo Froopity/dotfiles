@@ -1,0 +1,52 @@
+---
+gui:
+  scrollHeight: 8
+  scrollOffMargin: 16
+  tabWidth: 2
+  skipDiscardChangeWarning: true
+  skipRewordInEditorWarning: true
+  fileTreeSortOrder: filesFirst
+  showNumstatInFilesView: true
+  showDivergenceFromBaseBranch: 'onlyArrow'
+
+git:
+  localBranchSortOrder: alphabetical
+
+customCommands:
+  - key: "V"
+    context: "remoteBranches"
+    description: "Check out as review/<branch>"
+    loadingText: "Fetching review branch..."
+    command: >-
+      git fetch {{.SelectedRemoteBranch.RemoteName}} {{.SelectedRemoteBranch.Name}} &&
+      git switch -C "review/{{.SelectedRemoteBranch.Name}}"
+      --track "{{.SelectedRemoteBranch.RemoteName}}/{{.SelectedRemoteBranch.Name}}"
+
+  - key: 'Y'
+    context: 'localBranches'
+    description: 'Reparent current branch after the selected branch was squash-merged'
+    prompts:
+      - type: 'menu'
+        title: 'Rebase onto'
+        key: 'Target'
+        options:
+          - name: 'auto'
+            description: 'develop, else main, else master'
+            value: ''
+          - {name: 'develop', value: 'develop'}
+          - {name: 'main', value: 'main'}
+          - {name: 'master', value: 'master'}
+      - type: 'confirm'
+        title: 'Reparent {{.CheckedOutBranch.Name}}'
+        body: >-
+          Replay the commits on {{.CheckedOutBranch.Name}} that aren't in
+          {{if ne .SelectedLocalBranch.Name .CheckedOutBranch.Name}}{{.SelectedLocalBranch.Name}}{{else}}its detected parent{{end}}
+          onto {{if .Form.Target}}{{.Form.Target}}{{else}}the default branch{{end}}?
+    command: >-
+      git reparent
+      {{if ne .SelectedLocalBranch.Name .CheckedOutBranch.Name}}{{.SelectedLocalBranch.Name | quote}}{{end}}
+      {{if .Form.Target}}--onto {{.Form.Target | quote}}{{end}}
+    loadingText: 'Reparenting...'
+    output: log
+    after:
+      checkForConflicts: true

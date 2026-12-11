@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# git reparent — move the current branch onto develop/main/master after the
+# branch it was based on has been squash-merged.
+#
+# Usage:
+#   git reparent [-n] [--no-fetch] [<old-parent>] [--onto <target>]
+#
+#   <old-parent>   Local branch this branch was cut from (the one that got
+#                  squash-merged). Auto-detected if omitted.
+#   --onto <t>     Branch to rebase onto. Default: develop, else main, else master.
+#   --no-fetch     Don't fetch; use the local target branch as-is.
+#   -n, --dry-run  Show what would happen without rebasing.
+#
+# Only commits made on this branch after it left <old-parent> are replayed:
+#   git rebase --onto <target> <old-parent> <current-branch>
+
+set -euo pipefail
+
+die() { echo "git reparent: $*" >&2; exit 1; }
+
+old_parent="" target="" fetch=1 dry=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --onto)      target="${2:?--onto needs a branch}"; shift 2 ;;
+    --no-fetch)  fetch=0; shift ;;
+    -n|--dry-run) dry=1; shift ;;
+    -h|--help)   sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*)          die "unknown option: $1" ;;
+    *)           [[ -z "$old_parent" ]] || die "too many arguments"; old_parent="$1"; shift ;;
+  esac
+done
+
+git rev-parse --git-dir >/dev/null 2>&1 || die "not in a git repository"
+current=$(git symbolic-ref --quiet --short HEAD) || die "not on a branch (detached HEAD)"
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "working tree has uncommitted changes"
+
+has_branch() { git show-ref --verify --quiet "refs/heads/$1"; }
+
+# Pick the target branch.
+if [[ -z "$target" ]]; then
+  for b in develop main master; do
+    if has_branch "$b"; then target="$b"; break; fi
+  done
+  [[ -n "$target" ]] || die "no develop/main/master branch found; use --onto"
+fi
+has_branch "$target" || die "target branch '$target' does not exist locally"
+
+# Use the freshest version of the target (the squash commit lives on the remote).
+remote=$(git config "branch.$target.remote" 2>/dev/null || echo origin)
+onto="$target"
+if (( fetch )) && git remote | grep -qx "$remote"; then
+  echo "Fetching $remote/$target..."
+  git fetch --quiet "$remote" "$target" && onto="$remote/$target"
+fi
+
+# Auto-detect the old parent: the local branch sharing the most recent
+# commits with this one, that isn't already contained in the target.
+if [[ -z "$old_parent" ]]; then
+  target_base=$(git merge-base "$onto" HEAD)
+  best="" best_count=""
+  while read -r b; do
+    [[ "$b" == "$current" || "$b" == develop || "$b" == main || "$b" == master || "$b" == "$target" ]] && continue
+    mb=$(git merge-base "$b" HEAD 2>/dev/null) || continue
+    # Skip branches whose shared history is already in the target.
+    git merge-base --is-ancestor "$mb" "$target_base" && continue
+    count=$(git rev-list --count "$mb..HEAD")
+    if [[ -z "$best" || "$count" -lt "$best_count" ]]; then
+      best="$b" best_count="$count"
+    elif [[ "$count" -eq "$best_count" ]]; then
+      best="$best $b"
+    fi
+  done < <(git for-each-ref --format='%(refname:short)' refs/heads)
+
+  [[ -n "$best" ]] || die "couldn't find the old parent branch; pass it explicitly"
+  [[ "$best" != *" "* ]] || die "several possible parents ($best); pass one explicitly"
+  old_parent="$best"
+fi
+has_branch "$old_parent" || die "branch '$old_parent' does not exist locally"
+
+commits=$(git rev-list --count "$old_parent..HEAD")
+echo "Rebasing '$current' onto '$onto' (dropping commits from '$old_parent')."
+echo "Commits to replay ($commits):"
+git log --oneline --no-decorate "$old_parent..HEAD" | sed 's/^/  /'
+
+(( dry )) && { echo "(dry run — nothing changed)"; exit 0; }
+(( commits > 0 )) || die "no commits of its own on '$current' since '$old_parent'"
+
+git rebase --onto "$onto" "$old_parent" "$current"
+echo "Done. If '$current' was already pushed: git push --force-with-lease"
