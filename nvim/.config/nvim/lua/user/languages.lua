@@ -52,7 +52,7 @@ return {
     formatters = { markdown = { "markdownfmt" } },
   },
   python = {
-    lsp = { "pyright", "ruff" },
+    lsp = { "ty", "ruff" },
     filetypes = { "python" },
     treesitter = { "python" },
     formatters = { python = { "ruff" } },
