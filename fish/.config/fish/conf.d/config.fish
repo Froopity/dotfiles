@@ -6,10 +6,14 @@ if status is-interactive
         set bat_cmd batcat
     end
 
-    set -x MANROFFOPT -c
-    set -x MANPAGER "sh -c 'col -bx | $bat_cmd -l man -p'"
+    if command -q $bat_cmd
+        set -x MANROFFOPT -c
+        set -x MANPAGER "sh -c 'col -bx | $bat_cmd -l man -p'"
+    end
 
-    set -x RIPGREP_CONFIG_PATH ~/.config/ripgrep/config
+    if test -f ~/.config/ripgrep/config
+        set -x RIPGREP_CONFIG_PATH ~/.config/ripgrep/config
+    end
 
     fish_add_path ~/.local/bin
     fish_add_path /opt/nvim-linux-x86_64/bin
@@ -18,7 +22,11 @@ if status is-interactive
     set -U __done_min_cmd_duration 20000
     set -U __done_notification_urgency_level low
 
-    export EDITOR="nvim"
+    if command -q nvim
+        export EDITOR="nvim"
+    else
+        export EDITOR="vim"
+    end
     alias editor="$EDITOR"
     alias edit="editor"
     alias vi="editor"
@@ -34,14 +42,6 @@ if status is-interactive
     function mkcd
         mkdir -p $argv
         cd $argv
-    end
-
-    function lt
-        if string match -qr '^-?[0-9]+(\.?[0-9]*)?$' -- "$argv[1]"
-            ls --tree --level $argv
-        else
-            ls --tree --level 2 $argv
-        end
     end
 
     function history
@@ -95,10 +95,20 @@ if status is-interactive
     end
 
     # Replace ls with eza
-    alias ls='eza -al --color=auto --group-directories-first --icons=auto'
-    alias la='eza -a --color=auto --group-directories-first --icons=auto'
-    alias ll='eza -l --color=auto --group-directories-first --icons=auto'
-    alias l.="eza -a | grep -e '^\.'"
+    if command -q eza
+        alias ls='eza -al --color=auto --group-directories-first --icons=auto'
+        alias la='eza -a --color=auto --group-directories-first --icons=auto'
+        alias ll='eza -l --color=auto --group-directories-first --icons=auto'
+        alias l.="eza -a | grep -e '^\.'"
+
+        function lt
+            if string match -qr '^-?[0-9]+(\.?[0-9]*)?$' -- "$argv[1]"
+                ls --tree --level $argv
+            else
+                ls --tree --level 2 $argv
+            end
+        end
+    end
 
     # Common use
     alias tarnow='tar -acf '
@@ -137,7 +147,9 @@ if status is-interactive
     alias pypl="uv run python"
 
     # Nvim diff view
-    alias diff="nvim -c 'DiffviewOpen'"
+    if command -q nvim
+        alias diff="nvim -c 'DiffviewOpen'"
+    end
 
     abbr --add greptail "stdbuf -o0 grep"
 
@@ -146,16 +158,20 @@ if status is-interactive
     set -gx FZF_CTRL_T_OPTS "--walker=file,dir,hidden"
     set -gx FZF_ALT_C_OPTS "--walker=dir,hidden"
 
-    fzf --fish | source
+    if command -q fzf
+        fzf --fish | source
 
-    if test -f ~/.config/fish/fzf-git.sh/fzf-git.fish
-        source ~/.config/fish/fzf-git.sh/fzf-git.fish
+        if test -f ~/.config/fish/fzf-git.sh/fzf-git.fish
+            source ~/.config/fish/fzf-git.sh/fzf-git.fish
+        end
     end
 
     bind ctrl-delete kill-word
     bind ctrl-backspace backward-kill-word
 
-    zoxide init fish | source
+    if command -q zoxide
+        zoxide init fish | source
+    end
 
     function __ssh_agent_is_started -d "check if ssh agent is already started"
         if begin

@@ -154,7 +154,7 @@ alias gpl='g pull'
 alias pypl='uv run python'
 
 # Nvim diff
-alias diff='nvim -c "DiffviewOpen"'
+command -v nvim >/dev/null 2>&1 && alias diff='nvim -c "DiffviewOpen"'
 
 config() {
   local dotfiles=~/dotfiles/bash
@@ -184,16 +184,16 @@ config() {
 alias profile=config
 
 # Set up ripgrep config path
-export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
+[[ -f ~/.config/ripgrep/config ]] && export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
 
 # Directories to always skip in Ctrl-T/Alt-C search (matched by name, not full path).
 export FZF_DEFAULT_OPTS="--walker-skip=.git,node_modules,.venv,venv,__pycache__,dist,build,target,.cache"
 export FZF_CTRL_T_OPTS="--walker=file,dir,hidden"
 export FZF_ALT_C_OPTS="--walker=dir,hidden"
 
-eval "$(fzf --bash)"
+command -v fzf >/dev/null 2>&1 && eval "$(fzf --bash)"
 
-if [[ -f ~/.config/fzf-git.sh/fzf-git.sh ]]; then
+if command -v fzf >/dev/null 2>&1 && [[ -f ~/.config/fzf-git.sh/fzf-git.sh ]]; then
   source ~/.config/fzf-git.sh/fzf-git.sh
 
   # fzf-git.sh's key-binding macros (e.g. Ctrl-G Ctrl-B) use \C-h internally,

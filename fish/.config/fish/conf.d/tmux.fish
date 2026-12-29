@@ -4,7 +4,7 @@
 # Scripts can be grouped by simply placing them in directories and calling that e.g. `t git/status_dash`
 # The .sh extension is optional
 
-set TMUX_SCRIPT_DIR /home/will/tmux/scripts
+set TMUX_SCRIPT_DIR $HOME/tmux/scripts
 
 function t \
     --argument-names script_name

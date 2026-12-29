@@ -1,4 +1,4 @@
-export TMUX_SCRIPT_DIR=/home/will/tmux/scripts
+export TMUX_SCRIPT_DIR="$HOME/tmux/scripts"
 
 function t() {
 

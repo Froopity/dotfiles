@@ -10,11 +10,23 @@ git config submodule.recurse true
 git submodule update --init --recursive
 ```
 
-Install dotfile with
+Install everything for a machine (requires `stow` and `make`):
+
+```
+make home-pc
+```
+
+Run `make` to list the machines. Edit the lists at the top of the `Makefile` to
+change what each one gets. It's safe to rerun, e.g. after pulling. Dropping a
+unit from a list doesn't remove its links, use `stow -D <unit>` for that.
+
+Install a single unit with
 
 ```
 stow <unit>
 ```
+
+Preview changes and conflicts with `stow -nv <unit>`.
 
 Force override of unit with
 
@@ -25,13 +37,11 @@ git restore .
 
 ## fish
 
-`fish` is the base package.
-`fish-wsl` adds WSL/Windows glue
-`fish-work` adds work-specific tooling
+`fish` is the base package. `wsl` and `work` layer extra `conf.d` files on top.
 
 ```
-stow fish              # any machine
-stow fish fish-wsl fish-work   # work WSL box
+stow fish            # any machine
+stow fish wsl work   # work WSL box
 ```
 
 After stowing, install plugins with fisher:
@@ -49,11 +59,20 @@ fisher update
 
 - `.config/git/config` common settings
 - `.local/bin/git-editor` tries nvim then vim
-- `.local/bin/git` uses git.exe under wsl paths
+- `.local/bin/git-reparent` rebases a branch after its parent was squash-merged
 
 ```
 stow bash git
 ```
+
+## wsl
+
+- `.config/fish/conf.d/wsl-config.fish` WSL/Windows glue for fish
+- `.local/bin/git` uses git.exe under `/mnt/c`
+
+## work
+
+Work-specific fish tooling.
 
 ## ghostty
 
