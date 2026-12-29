@@ -55,6 +55,12 @@ fisher update
 stow bash git
 ```
 
+## ghostty
+
+```
+stow ghostty
+```
+
 ## ripgrep
 
 ```

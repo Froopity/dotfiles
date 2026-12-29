@@ -1,0 +1,8 @@
+keybind = performable:ctrl+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard
+right-click-action = copy-or-paste
+selection-clear-on-copy = true
+confirm-close-surface = false
+
+# Make remote hosts understand xterm-ghostty, or fall back to xterm-256color
+shell-integration-features = ssh-env,ssh-terminfo
